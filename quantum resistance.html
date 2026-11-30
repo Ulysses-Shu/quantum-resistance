@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>忆阻器物理微扰与 Q-Learning 动态电压控制仿真平台</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --warning: #ea580c;
+      --danger: #dc2626;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* 顶部导航栏 */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .badge-offline {
+      background: var(--success-light);
+      border-color: #bbf7d0;
+      color: var(--success);
+    }
+
+    /* 主体双栏布局 */
+    .main-container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 卡片通用样式 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-subtle);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-body {
+      padding: 16px 18px;
+    }
+
+    /* 左侧参数面板 */
+    .control-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .param-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .param-group {
+      margin-bottom: 14px;
+    }
+
+    .param-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .param-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 13px;
+    }
+
+    .param-name {
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .param-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .param-val-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      min-width: 64px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .param-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* 操作按钮组 */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    /* 进度条与状态栏 */
+    .progress-wrapper {
+      margin-top: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #16a34a);
+      transition: width 0.1s linear;
+    }
+
+    /* 右侧主可视化区域 */
+    .dashboard-main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* KPI 指标卡片网格 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* 图表容器 */
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 300px;
+    }
+
+    .chart-container-tall {
+      position: relative;
+      width: 100%;
+      height: 340px;
+    }
+
+    .heatmap-container {
+      position: relative;
+      width: 100%;
+      height: 150px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-sm);
+    }
+
+    /* 图例与悬停提示 */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-dashed {
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed;
+    }
+
+    .hover-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* 使用说明折叠框 */
+    .guide-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #78350f;
+      line-height: 1.6;
+    }
+
+    .guide-box strong {
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-title-group">
+      <div class="logo-badge">RL</div>
+      <div>
+        <h1>忆阻器物理微扰与 Q-Learning 动态电压控制仿真平台</h1>
+        <div class="subtitle">完整还原非线性隧穿/欧姆电流求解、热涨落与泊松 RESET 随机断裂动力学</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-offline">● 零外部依赖 · 本地纯离线运行</span>
+      <span class="badge">Newton-Raphson 非线性求解</span>
+      <span class="badge">40 States × 3 Actions</span>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 左侧：参数调节与仿真控制面板 -->
+    <aside class="control-sidebar">
+      <!-- 运行控制卡片 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">仿真运行控制</span>
+        </div>
+        <div class="card-body">
+          <div class="btn-stack">
+            <button id="btn-train" class="btn-primary">
+              <span>▶ 开始训练 & 实战测试</span>
+            </button>
+            <div class="btn-row">
+              <button id="btn-retest" class="btn-secondary" title="保持当前训练好的 Q 表，重新在随机物理噪声下测试一局">
+                <span>🎲 重新测试一局</span>
+              </button>
+              <button id="btn-reset" class="btn-secondary">
+                <span>↺ 恢复默认参数</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-wrapper">
+            <div class="progress-header">
+              <span id="status-text">就绪</span>
+              <span id="progress-detail">0 / 300 回合</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div id="progress-bar" class="progress-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 物理微扰与环境参数 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">1. 物理模型与环境噪声参数</span>
+        </div>
+        <div class="card-body">
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">目标电导 <span class="param-code">target_G</span></span>
+              <span id="val-target_G" class="param-val-box">2.00 G₀</span>
+            </div>
+            <input type="range" id="param-target_G" min="0.5" max="8.0" step="0.1" value="2.0" />
+            <div class="param-hint">初始通道数为 10.0 G₀，AI 需通过负压脉冲精确锁定目标</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">热阻涨落标准差 <span class="param-code">R_TH_noise_std</span></span>
+              <span id="val-R_TH_noise_std" class="param-val-box">5000</span>
+            </div>
+            <input type="range" id="param-R_TH_noise_std" min="0" max="25000" step="500" value="5000" />
+            <div class="param-hint">基准热阻 R_TH0 = 1e5 K/W，影响焦耳热温升波动</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">隧穿系数噪声 <span class="param-code">eta_noise_std</span></span>
+              <span id="val-eta_noise_std" class="param-val-box">0.20</span>
+            </div>
+            <input type="range" id="param-eta_noise_std" min="0" max="1.0" step="0.02" value="0.20" />
+            <div class="param-hint">基准 η₀ = 2.0，影响非线性 sinh 隧穿电流波动</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">势垒激活能噪声 <span class="param-code">Ea_noise_std</span></span>
+              <span id="val-Ea_noise_std" class="param-val-box">0.020 eV</span>
+            </div>
+            <input type="range" id="param-Ea_noise_std" min="0" max="0.10" step="0.005" value="0.02" />
+            <div class="param-hint">基准 Ea₀ = 0.8 eV，指数级影响离子迁移断裂时间常数 τ_R</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">读出观测噪声 <span class="param-code">readout_noise_std</span></span>
+              <span id="val-readout_noise_std" class="param-val-box">0.05</span>
+            </div>
+            <input type="range" id="param-readout_noise_std" min="0" max="0.50" step="0.01" value="0.05" />
+            <div class="param-hint">传感器测量误差，直接干扰 AI 对当前电导状态的判断</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 强化学习超参数 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">2. Q-Learning 智能体超参数</span>
+        </div>
+        <div class="card-body">
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">学习率 <span class="param-code">alpha (α)</span></span>
+              <span id="val-alpha" class="param-val-box">0.10</span>
+            </div>
+            <input type="range" id="param-alpha" min="0.01" max="1.0" step="0.01" value="0.10" />
+            <div class="param-hint">Q 值更新步长；噪声大时过高的 α 容易导致策略震荡</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">折扣因子 <span class="param-code">gamma (γ)</span></span>
+              <span id="val-gamma" class="param-val-box">0.90</span>
+            </div>
+            <input type="range" id="param-gamma" min="0.50" max="0.99" step="0.01" value="0.90" />
+            <div class="param-hint">衡量未来长期锁定奖励的重要性（越接近 1 越具前瞻性）</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">探索率衰减 <span class="param-code">epsilon_decay</span></span>
+              <span id="val-epsilon_decay" class="param-val-box">0.990</span>
+            </div>
+            <input type="range" id="param-epsilon_decay" min="0.900" max="0.999" step="0.001" value="0.990" />
+            <div class="param-hint">每回合 ε 乘以此系数，控制从随机试错到经验利用的过渡速度</div>
+          </div>
+
+          <div class="param-group">
+            <div class="param-label-row">
+              <span class="param-name">训练总回合数 <span class="param-code">episodes</span></span>
+              <span id="val-episodes" class="param-val-box">300</span>
+            </div>
+            <input type="range" id="param-episodes" min="50" max="1500" step="50" value="300" />
+            <div class="param-hint">增加回合数可让 AI 在高噪声下更充分收敛</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本地使用说明 -->
+      <div class="guide-box">
+        <strong>💡 本地保存与使用提示：</strong><br />
+        本页面为纯单文件 HTML 应用。若在本地保存，只需用记事本打开并「另存为」<code>memristor_rl.html</code>（编码选 UTF-8），双击即可在任意浏览器运行，无需安装 Python 或联网。
+      </div>
+    </aside>
+
+    <!-- 右侧：指标看板与可视化图表 -->
+    <section class="dashboard-main">
+      <!-- 顶部 4 个核心指标 -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">末期 20 回合平均奖励</div>
+          <div id="kpi-avg-reward" class="kpi-value">--</div>
+          <div id="kpi-reward-sub" class="kpi-sub">等待训练开始</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">测试集最终电导 (G / G₀)</div>
+          <div id="kpi-final-g" class="kpi-value">--</div>
+          <div id="kpi-target-sub" class="kpi-sub">目标设定: 2.00 G₀</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">目标区间锁定率 (|ΔG|&lt;0.2)</div>
+          <div id="kpi-lock-rate" class="kpi-value">--</div>
+          <div id="kpi-steps-sub" class="kpi-sub">测试总步数: -- / 200</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">最终探索率 (ε) & 终止状态</div>
+          <div id="kpi-status" class="kpi-value">--</div>
+          <div id="kpi-eps-sub" class="kpi-sub">初始 ε = 1.00 → 最低 0.01</div>
+        </div>
+      </div>
+
+      <!-- 图表 1：Q-Learning 训练学习曲线 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">图 1：Q-Learning 训练过程学习曲线 (Training Progress)</span>
+          <div class="legend-bar">
+            <span class="legend-item"><span class="legend-line" style="background: rgba(22, 163, 74, 0.25);"></span>单回合原始奖励</span>
+            <span class="legend-item"><span class="legend-line" style="background: #16a34a;"></span>10回合滑动平均奖励</span>
+            <span id="hover-train" class="hover-readout">悬停查看回合数值</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-container">
+            <canvas id="canvas-train"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表 2：AI 实战动态电压控制双轴演化图 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">图 2：AI 实战测试动态电压控制与电导演化 (Test Run, ε = 0)</span>
+          <div class="legend-bar">
+            <span class="legend-item"><span class="legend-line" style="background: #2563eb;"></span>观测电导 (G/G₀)</span>
+            <span class="legend-item"><span class="legend-dashed" style="border-color: #0284c7;"></span>真实通道数 (n_ch)</span>
+            <span class="legend-item"><span class="legend-dashed" style="border-color: #dc2626;"></span>目标电导</span>
+            <span class="legend-item"><span class="legend-line" style="background: #ea580c;"></span>施加电压 (V)</span>
+            <span id="hover-test" class="hover-readout">悬停查看时间步细节</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-container-tall">
+            <canvas id="canvas-test"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表 3：Q-Table 策略热力图 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">图 3：训练后 Q-Table 最优动作策略分布图 (States 0 → 10 G₀)</span>
+          <div class="legend-bar">
+            <span class="legend-item"><span class="legend-line" style="background: #dc2626;"></span>动作0: -0.05V (增强负压/加速断裂)</span>
+            <span class="legend-item"><span class="legend-line" style="background: #64748b;"></span>动作1: 0.00V (保持当前电压)</span>
+            <span class="legend-item"><span class="legend-line" style="background: #16a34a;"></span>动作2: +0.05V (减小负压/抑制断裂)</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="heatmap-container">
+            <canvas id="canvas-qtable"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 工具函数：标准正态分布随机数生成器 (Box-Muller 变换)
+     * 精确替代 numpy.random.normal(mean, std)
+     * ============================================================================
+     */
+    function randomNormal(mean = 0.0, std = 1.0) {
+      if (std <= 0) return mean;
+      let u1 = 0, u2 = 0;
+      while (u1 === 0) u1 = Math.random();
+      while (u2 === 0) u2 = Math.random();
+      const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      return z0 * std + mean;
+    }
+
+    /**
+     * ============================================================================
+     * 1. 物理引擎部分：MemristorFullPerturbationModel
+     * 包含热涨落、势垒涨落和事件大小微扰，使用牛顿迭代法替代 scipy.optimize.fsolve
+     * ============================================================================
+     */
+    class MemristorFullPerturbationModel {
+      constructor(params = {}) {
+        // 基本物理常数和器件默认参数
+        this.kB = 8.617e-5;     // 玻尔兹曼常数 (eV/K)
+        this.G0 = 77.5e-6;      // 量子电导 (S)
+        this.R_S = 100.0;       // 串联电阻 (Ohm)
+        this.T_env = 300.0;     // 环境温度 (K)
+
+        this.tau_R0 = 1e-11;    // 特征时间常数 (s)
+        this.Ea0 = 0.8;         // 基准激活能 (eV)
+        this.R_TH0 = 1e5;       // 基准有效热阻 (K/W)
+        this.hs = 1e-6;         // 隧穿电流前因子 (A)
+        this.eta0 = 2.0;        // 基准隧穿势垒系数 (1/V)
+
+        // 可调控的噪声标准差参数
+        this.R_TH_noise_std = params.R_TH_noise_std ?? 5000.0;
+        this.eta_noise_std = params.eta_noise_std ?? 0.2;
+        this.Ea_noise_std = params.Ea_noise_std ?? 0.02;
+        this.readout_noise_std = params.readout_noise_std ?? 0.05;
+      }
+
+      /**
+       * 非线性电流求解器（牛顿-拉夫逊法替代 fsolve）
+       * 求解 f(I) = I - (I_ohmic + I_tun) = 0
+       */
+      calculateCurrent(V, n_ch, current_eta) {
+        if (Math.abs(V) < 1e-6) {
+          return (n_ch * this.G0) * V;
+        }
+
+        const G_eff = (n_ch * this.G0) / (1.0 + n_ch * this.G0 * this.R_S);
+        const I_ohmic = G_eff * V;
+        let I = (n_ch * this.G0) * V; // 初始猜测值 I_guess
+
+        // 牛顿迭代求解（通常 5~8 步即可达到 1e-12 精度）
+        for (let iter = 0; iter < 30; iter++) {
+          const v_junction = V - I * this.R_S;
+          // 防止极端参数下 sinh 数值溢出
+          const arg = Math.max(-45, Math.min(45, current_eta * v_junction));
+          const sinhVal = Math.sinh(arg);
+          const coshVal = Math.cosh(arg);
+
+          const I_tun = this.hs * sinhVal;
+          const f = I - (I_ohmic + I_tun);
+
+          if (Math.abs(f) < 1e-12) {
+            break;
+          }
+
+          // 导数 df/dI = 1 + hs * cosh(eta * (V - I * R_S)) * eta * R_S
+          const df = 1.0 + this.hs * coshVal * current_eta * this.R_S;
+          const step = f / df;
+          I -= step;
+
+          if (Math.abs(step) < 1e-12) {
+            break;
+          }
+        }
+        return I;
+      }
+
+      /**
+       * 推进时间序列仿真
+       */
+      runSimulation(t_array, V_array, initial_n_ch) {
+        const dt = t_array[1] - t_array[0];
+        let n_ch = Number(initial_n_ch);
+
+        const n_ch_history = [];
+        const G_observable_history = [];
+
+        for (let i = 0; i < t_array.length; i++) {
+          const V = V_array[i];
+          n_ch_history.push(n_ch);
+
+          // 采样当前时刻的物理涨落
+          const current_eta = randomNormal(this.eta0, this.eta_noise_std);
+          const current_Ea = randomNormal(this.Ea0, this.Ea_noise_std);
+          const current_R_TH = Math.max(0.0, randomNormal(this.R_TH0, this.R_TH_noise_std));
+
+          // 采样读出观测噪声
+          const obs_G = Math.max(0.0, n_ch + randomNormal(0.0, this.readout_noise_std));
+          G_observable_history.push(obs_G);
+
+          if (n_ch <= 0) {
+            n_ch = 0.0;
+            continue;
+          }
+
+          const I = this.calculateCurrent(V, n_ch, current_eta);
+          const P = I * (V - I * this.R_S);
+
+          let lambda_R = 0.0;
+          if (V < 0) {
+            const local_T = Math.max(1.0, this.T_env + current_R_TH * P);
+            const exponent = Math.min(700, current_Ea / (this.kB * local_T));
+            const tau_R = this.tau_R0 * Math.exp(exponent);
+            lambda_R = n_ch / tau_R;
+          }
+
+          const prob_RESET = 1.0 - Math.exp(-lambda_R * dt);
+          if (Math.random() < prob_RESET) {
+            const delta_n = 0.5 + Math.random() * 1.0; // Uniform(0.5, 1.5)
+            n_ch = Math.max(0.0, n_ch - delta_n);
+          }
+        }
+
+        return { n_ch_history, G_observable_history };
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 2. 强化学习环境部分：MemristorEnvironment
+     * ============================================================================
+     */
+    class MemristorEnvironment {
+      constructor(params = {}) {
+        this.model = new MemristorFullPerturbationModel(params);
+        this.target_G = params.target_G ?? 2.0;
+
+        this.n_states = 40;
+        this.max_G = 10.0;
+
+        // 三个动作：增大负压（加速断裂）、不变、减小负压（减速断裂）
+        this.actions = [-0.05, 0.0, 0.05];
+        this.n_actions = this.actions.length;
+
+        this.current_n_ch = 10.0;
+        this.current_V = -0.5;
+        this.dt = 0.01;
+        this.steps = 0;
+        this.max_steps = 200;
+      }
+
+      reset() {
+        this.current_n_ch = 10.0;
+        this.current_V = -0.5;
+        this.steps = 0;
+        return this._getState(this.current_n_ch);
+      }
+
+      _getState(G) {
+        const G_clip = Math.max(0, Math.min(this.max_G, G));
+        return Math.floor((G_clip / this.max_G) * (this.n_states - 1));
+      }
+
+      step(action_idx) {
+        this.steps += 1;
+
+        // 执行动作更新电压并钳位至 [-1.5, 0.0]
+        this.current_V += this.actions[action_idx];
+        this.current_V = Math.max(-1.5, Math.min(0.0, this.current_V));
+
+        // 物理演化一小步 dt
+        const t_array = [0, this.dt];
+        const V_array = [this.current_V, this.current_V];
+        const { n_ch_history, G_observable_history } = this.model.runSimulation(
+          t_array,
+          V_array,
+          this.current_n_ch
+        );
+
+        this.current_n_ch = n_ch_history[n_ch_history.length - 1];
+        const obs_G = G_observable_history[G_observable_history.length - 1];
+        const next_state = this._getState(obs_G);
+
+        // 计算奖励函数
+        const error = Math.abs(obs_G - this.target_G);
+        let reward = -error;
+
+        if (error < 0.2) {
+          reward += 5.0; // 锁定目标区间奖励
+        }
+
+        let done = false;
+        let termReason = "running";
+        if (obs_G < 0.5) {
+          done = true;
+          reward -= 10.0; // 断裂过度惩罚
+          termReason = "over_reset";
+        } else if (this.steps >= this.max_steps) {
+          done = true;
+          termReason = "max_steps";
+        }
+
+        return {
+          next_state,
+          reward,
+          done,
+          obs_G,
+          true_n_ch: this.current_n_ch,
+          V: this.current_V,
+          termReason
+        };
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. Q-Learning 智能体部分：QLearningAgent
+     * ============================================================================
+     */
+    class QLearningAgent {
+      constructor(n_states, n_actions, alpha = 0.1, gamma = 0.9, epsilon = 1.0, epsilon_decay = 0.99) {
+        this.n_states = n_states;
+        this.n_actions = n_actions;
+        this.q_table = Array.from({ length: n_states }, () => new Float64Array(n_actions));
+        this.alpha = alpha;
+        this.gamma = gamma;
+        this.epsilon = epsilon;
+        this.epsilon_min = 0.01;
+        this.epsilon_decay = epsilon_decay;
+      }
+
+      chooseAction(state) {
+        if (Math.random() < this.epsilon) {
+          return Math.floor(Math.random() * this.n_actions);
+        } else {
+          const row = this.q_table[state];
+          let bestIdx = 0;
+          let bestVal = row[0];
+          for (let i = 1; i < this.n_actions; i++) {
+            if (row[i] > bestVal) {
+              bestVal = row[i];
+              bestIdx = i;
+            }
+          }
+          return bestIdx;
+        }
+      }
+
+      learn(state, action, reward, next_state, done) {
+        const predict = this.q_table[state][action];
+        let target = reward;
+        if (!done) {
+          const nextRow = this.q_table[next_state];
+          let maxNext = nextRow[0];
+          for (let i = 1; i < this.n_actions; i++) {
+            if (nextRow[i] > maxNext) maxNext = nextRow[i];
+          }
+          target = reward + this.gamma * maxNext;
+        }
+        this.q_table[state][action] += this.alpha * (target - predict);
+      }
+
+      decayEpsilon() {
+        this.epsilon = Math.max(this.epsilon_min, this.epsilon * this.epsilon_decay);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. 高清 Canvas 科研图表绘制引擎
+     * ============================================================================
+     */
+    function setupHiDPICanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(120, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    // 全局存储最新仿真数据，支持鼠标悬停交互与窗口缩放重绘
+    const simState = {
+      rewardsHistory: [],
+      smoothedRewards: [],
+      testData: null,
+      agent: null,
+      params: null,
+      isTraining: false
+    };
+
+    /**
+     * 绘制图 1：Q-Learning 训练奖励收敛曲线
+     */
+    function drawTrainingChart(hoverIndex = -1) {
+      const canvas = document.getElementById("canvas-train");
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+
+      ctx.clearRect(0, 0, width, height);
+      const pad = { top: 20, right: 24, bottom: 38, left: 60 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const raw = simState.rewardsHistory;
+      if (!raw || raw.length === 0) return;
+
+      // 计算 10 回合滑动平均
+      const win = 10;
+      const smooth = [];
+      for (let i = 0; i < raw.length; i++) {
+        const start = Math.max(0, i - win + 1);
+        let sum = 0;
+        for (let j = start; j <= i; j++) sum += raw[j];
+        smooth.push(sum / (i - start + 1));
+      }
+      simState.smoothedRewards = smooth;
+
+      let minY = Math.min(...raw);
+      let maxY = Math.max(...raw);
+      if (maxY - minY < 10) {
+        maxY += 5;
+        minY -= 5;
+      }
+      const rangeY = maxY - minY;
+      minY -= rangeY * 0.08;
+      maxY += rangeY * 0.08;
+
+      const xToPx = (idx) => pad.left + (idx / Math.max(1, raw.length - 1)) * plotW;
+      const yToPx = (val) => pad.top + plotH - ((val - minY) / (maxY - minY)) * plotH;
+
+      // 背景网格线与 Y 轴刻度
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i++) {
+        const val = minY + (i / yTicks) * (maxY - minY);
+        const y = yToPx(val);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(0), pad.left - 8, y);
+      }
+
+      // X 轴刻度
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = Math.min(6, raw.length);
+      for (let i = 0; i <= xTicks; i++) {
+        const idx = Math.round((i / xTicks) * (raw.length - 1));
+        const x = xToPx(idx);
+        ctx.fillText(`Ep ${idx + 1}`, x, pad.top + plotH + 8);
+      }
+
+      // 轴标签
+      ctx.fillStyle = "#475569";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("训练回合数 (Episode)", pad.left + plotW / 2, height - 14);
+
+      ctx.save();
+      ctx.translate(15, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("累计奖励 (Total Reward)", 0, 0);
+      ctx.restore();
+
+      // 绘制原始奖励折线（浅绿半透明）
+      ctx.strokeStyle = "rgba(22, 163, 74, 0.25)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < raw.length; i++) {
+        const x = xToPx(i);
+        const y = yToPx(raw[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 绘制滑动平均奖励曲线（深绿高亮）
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < smooth.length; i++) {
+        const x = xToPx(i);
+        const y = yToPx(smooth[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 悬停指示器
+      if (hoverIndex >= 0 && hoverIndex < raw.length) {
+        const hx = xToPx(hoverIndex);
+        const hy = yToPx(smooth[hoverIndex]);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /**
+     * 绘制图 2：AI 实战测试双轴动态演化图
+     */
+    function drawTestChart(hoverIndex = -1) {
+      const canvas = document.getElementById("canvas-test");
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+
+      ctx.clearRect(0, 0, width, height);
+      const data = simState.testData;
+      if (!data || data.obsG.length === 0) return;
+
+      const pad = { top: 20, right: 62, bottom: 38, left: 60 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const N = data.obsG.length;
+      const dt = 0.01;
+      const targetG = simState.params.target_G;
+
+      // 左侧 Y 轴：电导 [0, 11] G0
+      const gMin = 0, gMax = 11.0;
+      // 右侧 Y 轴：电压 [-1.6, 0.1] V
+      const vMin = -1.6, vMax = 0.1;
+
+      const xToPx = (idx) => pad.left + (idx / Math.max(1, N - 1)) * plotW;
+      const gToPx = (g) => pad.top + plotH - ((g - gMin) / (gMax - gMin)) * plotH;
+      const vToPx = (v) => pad.top + plotH - ((v - vMin) / (vMax - vMin)) * plotH;
+
+      // 目标电导 ±0.2 容差带背景高亮
+      const bandTop = gToPx(Math.min(gMax, targetG + 0.2));
+      const bandBot = gToPx(Math.max(gMin, targetG - 0.2));
+      ctx.fillStyle = "rgba(220, 38, 38, 0.07)";
+      ctx.fillRect(pad.left, bandTop, plotW, bandBot - bandTop);
+
+      // 网格线 & 左侧电导刻度
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.fillStyle = "#2563eb";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const gTicks = [0, 2, 4, 6, 8, 10];
+      for (const gVal of gTicks) {
+        const y = gToPx(gVal);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(gVal.toFixed(1), pad.left - 8, y);
+      }
+
+      // 右侧电压刻度
+      ctx.fillStyle = "#ea580c";
+      ctx.textAlign = "left";
+      const vTicks = [-1.5, -1.2, -0.9, -0.6, -0.3, 0.0];
+      for (const vVal of vTicks) {
+        const y = vToPx(vVal);
+        ctx.fillText(vVal.toFixed(1) + "V", pad.left + plotW + 8, y);
+      }
+
+      // X 轴时间刻度
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = Math.min(6, N);
+      for (let i = 0; i <= xTicks; i++) {
+        const idx = Math.round((i / xTicks) * (N - 1));
+        const x = xToPx(idx);
+        ctx.fillText(`${(idx * dt).toFixed(2)}s`, x, pad.top + plotH + 8);
+      }
+
+      // 坐标轴标题
+      ctx.fillStyle = "#475569";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("仿真演化时间 Time (s)", pad.left + plotW / 2, height - 14);
+
+      ctx.save();
+      ctx.fillStyle = "#2563eb";
+      ctx.translate(15, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("归一化电导 Conductance (G / G₀)", 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = "#ea580c";
+      ctx.translate(width - 14, pad.top + plotH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText("施加电压 Applied Voltage (V)", 0, 0);
+      ctx.restore();
+
+      // 绘制目标电导红线
+      const targetY = gToPx(targetG);
+      ctx.strokeStyle = "#dc2626";
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, targetY);
+      ctx.lineTo(pad.left + plotW, targetY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 绘制真实内部通道数 n_ch（浅蓝虚线）
+      ctx.strokeStyle = "rgba(2, 132, 199, 0.65)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = xToPx(i);
+        const y = gToPx(data.trueN[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 绘制施加电压 V（橙色折线）
+      ctx.strokeStyle = "rgba(234, 88, 12, 0.85)";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = xToPx(i);
+        const y = vToPx(data.V[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 绘制观测电导 obs_G（蓝色实线）
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = xToPx(i);
+        const y = gToPx(data.obsG[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 鼠标悬停十字准星
+      if (hoverIndex >= 0 && hoverIndex < N) {
+        const hx = xToPx(hoverIndex);
+        const gy = gToPx(data.obsG[hoverIndex]);
+        const vy = vToPx(data.V[hoverIndex]);
+
+        ctx.strokeStyle = "#94a3b8";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath();
+        ctx.arc(hx, gy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ea580c";
+        ctx.beginPath();
+        ctx.arc(hx, vy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /**
+     * 绘制图 3：Q-Table 最优动作策略热力条
+     */
+    function drawQTableChart() {
+      const canvas = document.getElementById("canvas-qtable");
+      const { ctx, width, height } = setupHiDPICanvas(canvas);
+
+      ctx.clearRect(0, 0, width, height);
+      const agent = simState.agent;
+      if (!agent) return;
+
+      const pad = { top: 18, right: 24, bottom: 34, left: 60 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const nStates = agent.n_states;
+      const cellW = plotW / nStates;
+      const actionColors = ["#dc2626", "#64748b", "#16a34a"];
+      const actionLabels = ["-0.05V", "0.00V", "+0.05V"];
+
+      // 绘制每个离散电导状态格子的最优动作色块
+      for (let s = 0; s < nStates; s++) {
+        const row = agent.q_table[s];
+        let bestAct = 0;
+        if (row[1] > row[bestAct]) bestAct = 1;
+        if (row[2] > row[bestAct]) bestAct = 2;
+
+        // 检查该状态是否被访问过（全0则显示浅灰）
+        const isUnvisited = row[0] === 0 && row[1] === 0 && row[2] === 0;
+        ctx.fillStyle = isUnvisited ? "#e2e8f0" : actionColors[bestAct];
+
+        const x = pad.left + s * cellW;
+        ctx.fillRect(x + 0.5, pad.top, Math.max(1, cellW - 1), plotH * 0.62);
+
+        if (!isUnvisited && cellW >= 18) {
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "10px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(actionLabels[bestAct], x + cellW / 2, pad.top + plotH * 0.31);
+        }
+      }
+
+      // 标记目标电导所在状态位置
+      const targetG = simState.params.target_G;
+      const targetX = pad.left + (targetG / 10.0) * plotW;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(targetX, pad.top - 4);
+      ctx.lineTo(targetX, pad.top + plotH * 0.62 + 6);
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`▲ 目标 ${targetG.toFixed(1)}G₀`, targetX, pad.top + plotH * 0.62 + 16);
+
+      // 底部电导刻度
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px ui-monospace, monospace";
+      for (let g = 0; g <= 10; g += 2) {
+        const x = pad.left + (g / 10.0) * plotW;
+        ctx.fillText(`${g}.0 G₀`, x, height - 8);
+      }
+
+      ctx.save();
+      ctx.fillStyle = "#475569";
+      ctx.font = "12px sans-serif";
+      ctx.translate(15, pad.top + plotH * 0.31);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("最优动作", 0, 0);
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================================
+     * 5. 交互控制器：读取参数、异步分批训练与实战测试
+     * ============================================================================
+     */
+    const PARAM_CONFIG = [
+      { id: "target_G", defaultVal: 2.0, format: (v) => `${Number(v).toFixed(2)} G₀` },
+      { id: "R_TH_noise_std", defaultVal: 5000, format: (v) => `${Number(v).toFixed(0)}` },
+      { id: "eta_noise_std", defaultVal: 0.2, format: (v) => `${Number(v).toFixed(2)}` },
+      { id: "Ea_noise_std", defaultVal: 0.02, format: (v) => `${Number(v).toFixed(3)} eV` },
+      { id: "readout_noise_std", defaultVal: 0.05, format: (v) => `${Number(v).toFixed(2)}` },
+      { id: "alpha", defaultVal: 0.1, format: (v) => `${Number(v).toFixed(2)}` },
+      { id: "gamma", defaultVal: 0.9, format: (v) => `${Number(v).toFixed(2)}` },
+      { id: "epsilon_decay", defaultVal: 0.99, format: (v) => `${Number(v).toFixed(3)}` },
+      { id: "episodes", defaultVal: 300, format: (v) => `${Number(v).toFixed(0)}` }
+    ];
+
+    function getParams() {
+      const p = {};
+      for (const cfg of PARAM_CONFIG) {
+        p[cfg.id] = parseFloat(document.getElementById(`param-${cfg.id}`).value);
+      }
+      return p;
+    }
+
+    function bindParamSliders() {
+      for (const cfg of PARAM_CONFIG) {
+        const slider = document.getElementById(`param-${cfg.id}`);
+        const badge = document.getElementById(`val-${cfg.id}`);
+        const updateLabel = () => {
+          badge.textContent = cfg.format(slider.value);
+        };
+        slider.addEventListener("input", updateLabel);
+        updateLabel();
+      }
+    }
+
+    function resetDefaultParams() {
+      for (const cfg of PARAM_CONFIG) {
+        const slider = document.getElementById(`param-${cfg.id}`);
+        const badge = document.getElementById(`val-${cfg.id}`);
+        slider.value = cfg.defaultVal;
+        badge.textContent = cfg.format(cfg.defaultVal);
+      }
+      runTrainAndTest();
+    }
+
+    /**
+     * 使用当前训练好的 Agent 跑一次实战测试 (epsilon = 0)
+     */
+    function runTestEpisode() {
+      if (!simState.agent) return;
+      const params = getParams();
+      simState.params = params;
+
+      const env = new MemristorEnvironment(params);
+      const agent = simState.agent;
+      agent.epsilon = 0.0; // 关闭随机探索，纯靠训练策略操作
+
+      let state = env.reset();
+      let done = false;
+      let termReason = "max_steps";
+
+      const obsG = [];
+      const trueN = [];
+      const V = [];
+      let lockCount = 0;
+
+      while (!done) {
+        const action = agent.chooseAction(state);
+        const stepRes = env.step(action);
+        state = stepRes.next_state;
+        done = stepRes.done;
+        termReason = stepRes.termReason;
+
+        obsG.push(stepRes.obs_G);
+        trueN.push(stepRes.true_n_ch);
+        V.push(stepRes.V);
+
+        if (Math.abs(stepRes.obs_G - params.target_G) < 0.2) {
+          lockCount++;
+        }
+      }
+
+      simState.testData = { obsG, trueN, V, lockCount, termReason };
+
+      // 更新顶部 KPI 看板
+      const finalG = obsG[obsG.length - 1] ?? 0;
+      const lockRate = ((lockCount / obsG.length) * 100).toFixed(1);
+
+      document.getElementById("kpi-final-g").textContent = `${finalG.toFixed(2)} G₀`;
+      document.getElementById("kpi-target-sub").textContent = `目标设定: ${params.target_G.toFixed(2)} G₀ (误差 ${Math.abs(finalG - params.target_G).toFixed(2)})`;
+      document.getElementById("kpi-lock-rate").textContent = `${lockRate}%`;
+      document.getElementById("kpi-steps-sub").textContent = `稳定在目标区: ${lockCount} / ${obsG.length} 步`;
+
+      const statusEl = document.getElementById("kpi-status");
+      if (termReason === "over_reset") {
+        statusEl.textContent = "断裂过度 (<0.5)";
+        statusEl.style.color = "#dc2626";
+      } else {
+        statusEl.textContent = "成功维持至终点";
+        statusEl.style.color = "#16a34a";
+      }
+
+      drawTestChart();
+      drawQTableChart();
+    }
+
+    /**
+     * 异步分批执行 Q-Learning 训练循环，保持页面丝滑响应并实时显示进度
+     */
+    function runTrainAndTest() {
+      if (simState.isTraining) return;
+      simState.isTraining = true;
+
+      const btnTrain = document.getElementById("btn-train");
+      const btnRetest = document.getElementById("btn-retest");
+      btnTrain.disabled = true;
+      btnRetest.disabled = true;
+
+      const params = getParams();
+      simState.params = params;
+
+      const env = new MemristorEnvironment(params);
+      const agent = new QLearningAgent(
+        env.n_states,
+        env.n_actions,
+        params.alpha,
+        params.gamma,
+        1.0,
+        params.epsilon_decay
+      );
+
+      const totalEpisodes = Math.round(params.episodes);
+      const rewardsHistory = [];
+      let ep = 0;
+
+      const statusText = document.getElementById("status-text");
+      const progressDetail = document.getElementById("progress-detail");
+      const progressBar = document.getElementById("progress-bar");
+
+      statusText.textContent = "正在训练强化学习智能体...";
+
+      function trainBatch() {
+        const batchSize = 25; // 每帧处理 25 个回合
+        const endEp = Math.min(totalEpisodes, ep + batchSize);
+
+        for (; ep < endEp; ep++) {
+          let state = env.reset();
+          let totalReward = 0;
+          let done = false;
+
+          while (!done) {
+            const action = agent.chooseAction(state);
+            const stepRes = env.step(action);
+            agent.learn(state, action, stepRes.reward, stepRes.next_state, stepRes.done);
+            state = stepRes.next_state;
+            totalReward += stepRes.reward;
+            done = stepRes.done;
+          }
+
+          agent.decayEpsilon();
+          rewardsHistory.push(totalReward);
+        }
+
+        // 更新进度条与实时图表
+        const pct = ((ep / totalEpisodes) * 100).toFixed(0);
+        progressBar.style.width = `${pct}%`;
+        progressDetail.textContent = `${ep} / ${totalEpisodes} 回合 (${pct}%)`;
+        simState.rewardsHistory = rewardsHistory;
+        drawTrainingChart();
+
+        if (ep < totalEpisodes) {
+          requestAnimationFrame(trainBatch);
+        } else {
+          // 训练结束
+          simState.agent = agent;
+          simState.isTraining = false;
+          btnTrain.disabled = false;
+          btnRetest.disabled = false;
+          statusText.textContent = "训练完成！已生成实战测试结果";
+
+          // 计算末期 20 回合平均奖励
+          const tail = rewardsHistory.slice(-Math.min(20, rewardsHistory.length));
+          const avgTail = tail.reduce((a, b) => a + b, 0) / tail.length;
+          document.getElementById("kpi-avg-reward").textContent = avgTail.toFixed(1);
+          document.getElementById("kpi-reward-sub").textContent = `首回合奖励: ${rewardsHistory[0].toFixed(1)}`;
+          document.getElementById("kpi-eps-sub").textContent = `训练结束探索率 ε = ${agent.epsilon.toFixed(3)}`;
+
+          runTestEpisode();
+        }
+      }
+
+      requestAnimationFrame(trainBatch);
+    }
+
+    /**
+     * 绑定鼠标悬停交互，支持查看具体回合或时间步的数值
+     */
+    function bindCanvasHover() {
+      const trainCanvas = document.getElementById("canvas-train");
+      const trainHover = document.getElementById("hover-train");
+
+      trainCanvas.addEventListener("mousemove", (e) => {
+        const raw = simState.rewardsHistory;
+        if (!raw || raw.length === 0) return;
+        const rect = trainCanvas.getBoundingClientRect();
+        const padLeft = 60, padRight = 24;
+        const plotW = rect.width - padLeft - padRight;
+        const ratio = (e.clientX - rect.left - padLeft) / plotW;
+        const idx = Math.max(0, Math.min(raw.length - 1, Math.round(ratio * (raw.length - 1))));
+        const smoothVal = simState.smoothedRewards[idx] ?? raw[idx];
+        trainHover.textContent = `回合 ${idx + 1} | 原始奖励: ${raw[idx].toFixed(1)} | 滑动平均: ${smoothVal.toFixed(1)}`;
+        drawTrainingChart(idx);
+      });
+
+      trainCanvas.addEventListener("mouseleave", () => {
+        trainHover.textContent = "悬停查看回合数值";
+        drawTrainingChart(-1);
+      });
+
+      const testCanvas = document.getElementById("canvas-test");
+      const testHover = document.getElementById("hover-test");
+
+      testCanvas.addEventListener("mousemove", (e) => {
+        const data = simState.testData;
+        if (!data || data.obsG.length === 0) return;
+        const rect = testCanvas.getBoundingClientRect();
+        const padLeft = 60, padRight = 62;
+        const plotW = rect.width - padLeft - padRight;
+        const ratio = (e.clientX - rect.left - padLeft) / plotW;
+        const N = data.obsG.length;
+        const idx = Math.max(0, Math.min(N - 1, Math.round(ratio * (N - 1))));
+        testHover.textContent = `t=${(idx * 0.01).toFixed(2)}s | 观测G=${data.obsG[idx].toFixed(2)}G₀ | 真实n_ch=${data.trueN[idx].toFixed(2)} | 电压V=${data.V[idx].toFixed(2)}V`;
+        drawTestChart(idx);
+      });
+
+      testCanvas.addEventListener("mouseleave", () => {
+        testHover.textContent = "悬停查看时间步细节";
+        drawTestChart(-1);
+      });
+    }
+
+    // 页面初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      bindParamSliders();
+      bindCanvasHover();
+
+      document.getElementById("btn-train").addEventListener("click", runTrainAndTest);
+      document.getElementById("btn-retest").addEventListener("click", runTestEpisode);
+      document.getElementById("btn-reset").addEventListener("click", resetDefaultParams);
+
+      window.addEventListener("resize", () => {
+        drawTrainingChart();
+        drawTestChart();
+        drawQTableChart();
+      });
+
+      // 自动运行一次默认参数的完整训练与测试
+      runTrainAndTest();
+    });
+  </script>
+</body>
+</html>
